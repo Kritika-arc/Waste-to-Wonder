@@ -1,7 +1,16 @@
 // ===== 1. HELPERS =====
 const get = id => document.getElementById(id);
 const load = key => JSON.parse(localStorage.getItem(key)) || [];
-const save = (key, data) => localStorage.setItem(key, JSON.stringify(data));
+// Returns false if the browser's storage is full
+function save(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    return true;
+  } catch (error) {
+    alert("Storage is full. Please delete some old items.");
+    return false;
+  }
+}
 
 // Stops text typed by users from being treated as HTML code
 function safe(text) {
@@ -27,7 +36,7 @@ function showPage() {
   }
   // Each dashboard is only for its own account type
   if ((page === "collector" || page === "creator") && user.type.toLowerCase() !== page) {
-    alert("This page is only for " + page + " accounts.");
+    alert("This page is only for " + (page === "collector" ? "Waste Collector" : "Creator") + " accounts.");
     location.hash = user.type.toLowerCase();
     return;
   }
@@ -56,12 +65,13 @@ get("signupForm").onsubmit = event => {
   const user = {
     name: get("name").value,
     email: get("email").value.toLowerCase(),
+    mobile: get("mobile").value,
     password: get("password").value,
     type: get("type").value
   };
   if (users.some(u => u.email === user.email)) return alert("This email is already registered.");
   users.push(user);
-  save("users", users);
+  if (!save("users", users)) return;
   event.target.reset();
   startSession(user);
 };
@@ -81,46 +91,143 @@ get("logoutBtn").onclick = () => {
   showPage();
 };
 
-// ===== 4. COLLECTOR =====
+// ===== 4. CARDS (used by the dashboards and the marketplace) =====
+function findUser(email) {
+  return load("users").find(u => u.email === email) || { name: "Unknown", type: "" };
+}
+
+const typeName = type => type === "Collector" ? "Waste Collector" : type;
+
+// Builds one card. "buttons" is the HTML shown at the bottom.
+function card(item, buttons) {
+  const owner = findUser(item.owner);
+  const isMaterial = item.quantity !== undefined;
+  const status = item.status || "Available";
+  // Phone numbers are only shown to people who are logged in
+  const mobile = currentUser() ? safe(owner.mobile || "Not given") : "Log in to see";
+  return `
+    <div class="card">
+      ${item.photo ? `<img src="${item.photo}" alt="${safe(item.name)}">` : `<div class="no-photo">${isMaterial ? "♻️" : "🎁"}</div>`}
+      <h3>${safe(item.name)}</h3>
+      <p class="price">Rs. ${safe(item.price || 0)}</p>
+      ${isMaterial ? `<p>${safe(item.quantity)} kg · ${safe(item.category || "Other")} · ${safe(item.place)}</p>` : `<p>${safe(item.details)}</p>`}
+      <span class="badge ${status === "Sold" ? "sold" : ""}">${status}</span>
+      <p>👤 ${safe(owner.name)}<br>📞 ${mobile}</p>
+      ${buttons}
+    </div>`;
+}
+
+// ===== 5. WASTE COLLECTOR =====
+let editId = null;     // the item being edited (null means a new item)
+let photoData = "";    // the chosen photo
+
+// Makes a photo small, because localStorage has very little space
+async function shrinkPhoto(file) {
+  const picture = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.min(400, picture.width);
+  canvas.height = picture.height * canvas.width / picture.width;
+  canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.7);
+}
+
+function showPreview() {
+  get("preview").hidden = !photoData;
+  get("preview").src = photoData;
+}
+
+async function choosePhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    photoData = await shrinkPhoto(file);
+    showPreview();
+  } catch (error) {
+    alert("This picture could not be read. Please try a JPG or PNG.");
+  }
+  event.target.value = "";
+}
+get("camera").onchange = choosePhoto;
+get("photo").onchange = choosePhoto;
+
+function openItemBox(id) {
+  const item = load("materials").find(m => m.id === id);
+  editId = item ? item.id : null;
+  get("wasteForm").reset();
+  get("formTitle").textContent = item ? "Edit Item" : "Add Item";
+  get("saveBtn").textContent = item ? "Save Changes" : "List Item";
+  if (item) {
+    get("material").value = item.name;
+    get("itemPrice").value = item.price || 0;
+    get("quantity").value = item.quantity;
+    get("category").value = item.category || "Other";
+    get("place").value = item.place;
+    get("status").value = item.status || "Available";
+  }
+  photoData = item ? item.photo || "" : "";
+  showPreview();
+  get("itemBox").showModal();
+}
+get("cancelBtn").onclick = () => get("itemBox").close();
+
 get("wasteForm").onsubmit = event => {
   event.preventDefault();
+  if (!photoData && editId === null) return alert("Please take or upload a photo.");
   const materials = load("materials");
-  materials.push({
-    id: Date.now(),
+  const item = {
+    id: editId || Date.now(),
     owner: currentUser().email,
     name: get("material").value,
+    price: get("itemPrice").value,
     quantity: get("quantity").value,
-    place: get("place").value
-  });
-  save("materials", materials);
-  event.target.reset();
+    category: get("category").value,
+    place: get("place").value,
+    status: get("status").value,
+    photo: photoData
+  };
+  const index = materials.findIndex(m => m.id === editId);
+  if (index >= 0) materials[index] = item;
+  else materials.push(item);
+  if (!save("materials", materials)) return;
+  get("itemBox").close();
   showMyMaterials();
 };
 
 function showMyMaterials() {
   const mine = load("materials").filter(m => m.owner === currentUser().email);
-  get("myMaterials").innerHTML = mine.map(m => `
-    <div class="card">
-      <h3>${safe(m.name)}</h3>
-      <p>${m.quantity} kg · ${safe(m.place)}</p>
-      <button class="btn" onclick="deleteMaterial(${m.id})">Delete</button>
-    </div>`).join("") || "<p>No materials yet.</p>";
+  const weight = mine.reduce((sum, m) => sum + Number(m.quantity), 0);
+  get("summary").textContent = "Listings: " + mine.length + " · Total weight: " + Math.round(weight * 10) / 10 + " kg";
+
+  // The + button is the first box, and the items sit next to it
+  const addButton = `<button class="add-card" onclick="openItemBox()"><span>+</span>Add Item</button>`;
+  get("myMaterials").innerHTML = addButton + mine.slice().reverse().map(m => card(m, `
+    <button class="btn" onclick="openItemBox(${m.id})">Edit</button>
+    <button class="btn btn-red" onclick="removeItem('materials', ${m.id})">Remove</button>`)).join("");
 }
 
-function deleteMaterial(id) {
-  save("materials", load("materials").filter(m => m.id !== id));
-  showMyMaterials();
+function removeItem(listName, id) {
+  if (!confirm("Remove this listing?")) return;
+  save(listName, load(listName).filter(i => i.id !== id));
+  showPage();
 }
 
-// ===== 5. CREATOR =====
+// ===== 6. CREATOR AND MARKETPLACE =====
+function requestButton(item, listName, label) {
+  const user = currentUser();
+  if (user && item.owner === user.email) return `<br><button class="btn btn-red" onclick="removeItem('${listName}', ${item.id})">Remove</button>`;
+  if (item.status === "Sold") return "";
+  return `<button class="btn" onclick="sendMessage('${item.id}', '${listName}')">${label}</button>`;
+}
+
 function showAllMaterials() {
-  get("allMaterials").innerHTML = load("materials").map(m => `
-    <div class="card">
-      <h3>${safe(m.name)}</h3>
-      <p>${m.quantity} kg · ${safe(m.place)}</p>
-      <button class="btn" onclick="sendMessage('${m.id}', 'materials')">Request</button>
-    </div>`).join("") || "<p>No materials available yet.</p>";
+  const word = get("search").value.toLowerCase();
+  get("allMaterials").innerHTML = load("materials")
+    .filter(m => (m.name + " " + (m.category || "") + " " + m.place).toLowerCase().includes(word))
+    .reverse()
+    .map(m => card(m, requestButton(m, "materials", "Request")))
+    .join("") || "<p>No materials found.</p>";
 }
+get("search").oninput = showAllMaterials;
 
 get("productForm").onsubmit = event => {
   event.preventDefault();
@@ -132,21 +239,19 @@ get("productForm").onsubmit = event => {
     price: get("price").value,
     details: get("details").value
   });
-  save("products", products);
+  if (!save("products", products)) return;
   event.target.reset();
   location.hash = "marketplace";
 };
 
-// ===== 6. MARKETPLACE =====
 function showProducts() {
-  get("productList").innerHTML = load("products").map(p => `
-    <div class="card">
-      <h3>${safe(p.name)}</h3>
-      <p>${safe(p.details)}</p>
-      <p><b>Rs. ${p.price}</b></p>
-      <button class="btn" onclick="sendMessage('${p.id}', 'products')">Contact Seller</button>
-    </div>`).join("") || "<p>No products yet. Creators can add them.</p>";
+  const choice = get("filter").value;
+  let html = "";
+  if (choice !== "materials") html += load("products").reverse().map(p => card(p, requestButton(p, "products", "Contact Seller"))).join("");
+  if (choice !== "products") html += load("materials").reverse().map(m => card(m, requestButton(m, "materials", "Contact Seller"))).join("");
+  get("productList").innerHTML = html || "<p>Nothing is listed yet.</p>";
 }
+get("filter").onchange = showProducts;
 
 // ===== 7. MESSAGES =====
 function addMessage(to, text) {
@@ -171,14 +276,14 @@ function sendMessage(id, listName) {
 function showInbox() {
   const me = currentUser().email;
   get("to").innerHTML = load("users").filter(u => u.email !== me)
-    .map(u => `<option value="${safe(u.email)}">${safe(u.name)} (${u.type})</option>`).join("");
+    .map(u => `<option value="${safe(u.email)}">${safe(u.name)} (${typeName(u.type)})</option>`).join("");
 
   get("messageList").innerHTML = load("messages")
     .filter(m => m.from === me || m.to === me)
     .reverse()
     .map(m => `
       <div class="card">
-        <b>${m.from === me ? "To: " + safe(m.to) : "From: " + safe(m.from)}</b>
+        <b>${m.from === me ? "To: " + safe(findUser(m.to).name) : "From: " + safe(findUser(m.from).name)}</b>
         <p>${safe(m.text)}</p>
       </div>`).join("") || "<p>No messages yet.</p>";
 }

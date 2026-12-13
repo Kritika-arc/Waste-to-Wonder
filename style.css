@@ -23,9 +23,12 @@ nav { background: var(--dark); display: flex; flex-wrap: wrap; justify-content: 
 .page.active { display: block; }
 .container { max-width: 1100px; margin: 0 auto; padding: 0 16px 40px; }
 
-/* Home banner */
-.hero { background: linear-gradient(135deg, var(--dark), var(--green)); color: white; text-align: center; padding: 70px 16px; }
-.hero h1 { font-size: 2.6rem; }
+/* Home banner: text on the left, picture on the right */
+.hero { background: linear-gradient(135deg, var(--dark), var(--green)); color: white; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 40px; padding: 60px 16px; }
+.hero-text { flex: 1 1 300px; max-width: 520px; }
+.hero h1 { font-size: 2.8rem; line-height: 1.2; }
+.hero-img { flex: 1 1 300px; max-width: 480px; width: 100%; height: auto; border-radius: 24px;
+  -webkit-mask-image: radial-gradient(ellipse, black 62%, transparent 100%); mask-image: radial-gradient(ellipse, black 62%, transparent 100%); }
 .tagline { font-size: 1.3rem; font-weight: bold; }
 
 /* Cards, forms and buttons */
@@ -35,6 +38,26 @@ input, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px sol
 .btn { display: inline-block; background: var(--green); color: white; border: none; border-radius: 8px; padding: 10px 20px; font: inherit; cursor: pointer; text-decoration: none; margin-top: 8px; }
 .btn-light { background: var(--orange); font-weight: bold; }
 footer { background: var(--dark); color: white; text-align: center; padding: 16px; }
+
+/* Listing cards */
+.card img, .no-photo { width: 100%; height: 180px; object-fit: cover; border-radius: 8px; }
+.no-photo { display: flex; align-items: center; justify-content: center; font-size: 3rem; background: var(--light); }
+.price { font-size: 1.3rem; font-weight: bold; color: var(--green); }
+.badge { display: inline-block; background: #dff2e4; border-radius: 20px; padding: 0 12px; font-size: 0.85rem; }
+.badge.sold { background: #f6dcd9; }
+.btn-red { background: #b3392f; }
+.btn-grey { background: #6b756f; }
+
+/* The big + Add Item box */
+.add-card { min-height: 260px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: white; border: 3px dashed var(--green); border-radius: 12px; color: var(--dark); font: bold 1.1rem Arial, sans-serif; cursor: pointer; }
+.add-card span { font-size: 4rem; line-height: 1; color: var(--orange); }
+
+/* Popup form */
+dialog { margin: auto; width: min(420px, 92vw); max-height: 90vh; border: none; border-radius: 16px; padding: 22px; }
+dialog::backdrop { background: rgba(0,0,0,0.55); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+#preview { display: block; width: 100%; max-height: 180px; object-fit: contain; margin-top: 10px; }
+#preview[hidden] { display: none; }
 
 /* Phone screens */
 @media (max-width: 800px) {
