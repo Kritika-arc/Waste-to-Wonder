@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Waste to Wonder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav>
+    <a class="logo" href="#home">♻️ Waste to Wonder</a>
+    <button class="menu-btn" id="menuBtn">☰</button>
+    <div class="links" id="links">
+      <a href="#home">Home</a>
+      <a href="#collector">Collector Dashboard</a>
+      <a href="#creator">Creator Dashboard</a>
+      <a href="#marketplace">Marketplace</a>
+      <a href="#inbox">Inbox</a>
+      <a href="#about">About Us</a>
+      <a href="#login" id="loginLink">Login / Sign Up</a>
+      <button id="logoutBtn">Logout</button>
+    </div>
+  </nav>
+
+  <!-- ===== HOME ===== -->
+  <section class="page" id="home">
+    <div class="hero">
+      <h1>Waste to Wonder</h1>
+      <p class="tagline">What you throw away can become something worth keeping.</p>
+      <p>We connect people who collect waste with creative people who turn it into useful products.</p>
+      <a href="#login" class="btn btn-light">Get Started</a>
+    </div>
+    <div class="container">
+      <h2>Our Mission</h2>
+      <div class="grid">
+        <div class="card"><h3>🌍 Reduce Waste</h3><p>Keep usable materials out of landfills and rivers.</p></div>
+        <div class="card"><h3>💡 Encourage Creativity</h3><p>Give makers materials to upcycle.</p></div>
+        <div class="card"><h3>💰 Create Opportunities</h3><p>Help people earn through sustainable work.</p></div>
+      </div>
+      <h2>How It Works</h2>
+      <div class="grid">
+        <div class="card"><h3>1. Collect</h3><p>Collectors list waste materials.</p></div>
+        <div class="card"><h3>2. Create</h3><p>Creators turn them into useful products.</p></div>
+        <div class="card"><h3>3. Sell and Earn</h3><p>Products are sold in the marketplace.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LOGIN / SIGN UP ===== -->
+  <section class="page container" id="login">
+    <div class="grid">
+      <div>
+        <h2>Login</h2>
+        <form id="loginForm" class="card">
+          <input type="email" id="loginEmail" placeholder="Email" required>
+          <input type="password" id="loginPassword" placeholder="Password" required>
+          <button class="btn">Login</button>
+        </form>
+      </div>
+      <div>
+        <h2>Sign Up</h2>
+        <form id="signupForm" class="card">
+          <input id="name" placeholder="Name" required>
+          <input type="email" id="email" placeholder="Email" required>
+          <input type="password" id="password" placeholder="Password (6+ characters)" minlength="6" required>
+          <select id="type">
+            <option>Collector</option>
+            <option>Creator</option>
+          </select>
+          <button class="btn">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== COLLECTOR DASHBOARD ===== -->
+  <section class="page container" id="collector">
+    <h2>Collector Dashboard</h2>
+    <form id="wasteForm" class="card">
+      <input id="material" placeholder="Material name (e.g. plastic bottles)" required>
+      <input type="number" id="quantity" placeholder="Quantity in kg" min="0.1" step="0.1" required>
+      <input id="place" placeholder="Pickup location" required>
+      <button class="btn">Add Material</button>
+    </form>
+    <h2>My Materials</h2>
+    <div class="grid" id="myMaterials"></div>
+  </section>
+
+  <!-- ===== CREATOR DASHBOARD ===== -->
+  <section class="page container" id="creator">
+    <h2>Available Materials</h2>
+    <div class="grid" id="allMaterials"></div>
+    <h2>Sell a Product</h2>
+    <form id="productForm" class="card">
+      <input id="title" placeholder="Product name" required>
+      <input type="number" id="price" placeholder="Price (Rs.)" min="1" required>
+      <input id="details" placeholder="What is it made from?" required>
+      <button class="btn">Add to Marketplace</button>
+    </form>
+  </section>
+
+  <!-- ===== MARKETPLACE ===== -->
+  <section class="page container" id="marketplace">
+    <h2>Marketplace</h2>
+    <div class="grid" id="productList"></div>
+  </section>
+
+  <!-- ===== INBOX ===== -->
+  <section class="page container" id="inbox">
+    <h2>Inbox</h2>
+    <form id="messageForm" class="card">
+      <select id="to" required></select>
+      <input id="text" placeholder="Write a message" required>
+      <button class="btn">Send</button>
+    </form>
+    <h2>Messages</h2>
+    <div class="grid" id="messageList"></div>
+  </section>
+
+  <!-- ===== ABOUT US ===== -->
+  <section class="page container" id="about">
+    <h2>About Us</h2>
+    <div class="card">
+      <p>Waste to Wonder connects waste collectors with creators to reduce pollution, encourage upcycling and create earning opportunities.</p>
+    </div>
+  </section>
+
+  <footer>Waste to Wonder · Hackathon Project</footer>
+  <script src="script.js"></script>
+</body>
+</html>
