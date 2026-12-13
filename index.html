@@ -1,589 +1,214 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Waste to Wonder</title>
-    <link rel="stylesheet" href="style.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
-
-    <script type="module" src="script.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Waste to Wonder</title>
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-<!-- NAVIGATION -->
-<header class="navbar">
-    <a href="#home" class="logo">
-        <span class="logo-icon">♻</span>
-        Waste to Wonder
-    </a>
-
-    <button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button>
-
-    <nav id="navLinks">
-        <a href="#home">Home</a>
-        <a href="#collectorDashboard">Waste Collector</a>
-        <a href="#creatorDashboard">Creator</a>
-        <a href="#marketplace">Marketplace</a>
-        <a href="#inbox">Inbox</a>
-        <a href="#about">About Us</a>
-        <button class="nav-auth" id="authButton">Login / Sign Up</button>
-        <button class="nav-logout hidden" id="logoutButton">Logout</button>
-    </nav>
-</header>
-
-<main>
-
-<!-- HOMEPAGE -->
-<section class="hero" id="home">
-    <div class="hero-overlay"></div>
-
-    <div class="hero-content">
-        <span class="eyebrow">A SUSTAINABLE FUTURE STARTS HERE</span>
-        <h1>Waste to <span>Wonder</span></h1>
-
-        <h2>Don't Waste It. Reimagine It.</h2>
-
-        <p>
-            Transform waste into opportunities. Connect with waste collectors,
-            discover creative possibilities and turn reusable materials into
-            valuable products.
-        </p>
-
-        <button class="primary-btn" id="getStarted">
-            Get Started →
-        </button>
-
-        <div class="hero-stats">
-            <div>
-                <strong>♻</strong>
-                <span>Reuse</span>
-            </div>
-            <div>
-                <strong>🌱</strong>
-                <span>Recreate</span>
-            </div>
-            <div>
-                <strong>🌍</strong>
-                <span>Restore</span>
-            </div>
-        </div>
+  <nav>
+    <a class="logo" href="#home">♻️ Waste to Wonder</a>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+    <div class="links" id="links">
+      <a href="#home">Home</a>
+      <a href="#collector">Waste Collector Dashboard</a>
+      <a href="#creator">Creator Dashboard</a>
+      <a href="#marketplace">Marketplace</a>
+      <a href="#inbox">Inbox</a>
+      <a href="#about">About Us</a>
+      <a href="#login" id="loginLink">Login / Sign Up</a>
+      <button id="logoutBtn" hidden>Logout</button>
     </div>
-</section>
+  </nav>
 
-<!-- AUTHENTICATION -->
-<div class="modal hidden" id="authModal">
-    <div class="modal-content auth-box">
-        <button class="close-btn" data-close="authModal">×</button>
+  <p id="banner" hidden></p>
 
-        <h2 id="authTitle">Welcome Back!</h2>
-        <p class="muted">Join our sustainable community.</p>
+  <!-- ========== HOME ========== -->
+  <section class="page" id="home">
+    <div class="hero">
+      <h1>Waste to Wonder</h1>
+      <p class="tagline">Don't Waste It. Reimagine It.</p>
+      <p>We connect Waste Collectors, Creators and customers to give reusable materials a second life.</p>
+      <a href="#login" class="btn btn-light">Get Started</a>
+    </div>
+    <div class="container">
+      <h2>Our Mission</h2>
+      <div class="grid">
+        <div class="card"><h3>🌍 Reduce Waste</h3><p>Keep usable materials out of landfills and rivers.</p></div>
+        <div class="card"><h3>💡 Encourage Creativity</h3><p>Give makers materials to upcycle.</p></div>
+        <div class="card"><h3>💰 Create Opportunities</h3><p>Help people earn through sustainable work.</p></div>
+      </div>
+      <h2>How It Works</h2>
+      <div class="grid">
+        <div class="card"><h3>1. Collect</h3><p>Waste Collectors list waste materials.</p></div>
+        <div class="card"><h3>2. Create</h3><p>Creators turn them into useful products.</p></div>
+        <div class="card"><h3>3. Sell and Earn</h3><p>Products are sold in the marketplace.</p></div>
+      </div>
+    </div>
+  </section>
 
-        <div class="auth-tabs">
-            <button id="loginTab" class="active">Login</button>
-            <button id="signupTab">Sign Up</button>
-        </div>
-
-        <form id="authForm">
-
-            <div id="signupFields" class="hidden">
-                <label>Full Name</label>
-                <input id="fullName" type="text" placeholder="Enter your full name">
-
-                <label>Mobile Number</label>
-                <input id="mobile" type="tel"
-                       placeholder="Enter mobile number"
-                       autocomplete="tel">
-
-                <label>Account Type</label>
-                <select id="accountType">
-                    <option value="collector">Waste Collector</option>
-                    <option value="creator">Creator</option>
-                </select>
-            </div>
-
-            <label>Email Address</label>
-            <input id="email" type="email" placeholder="Enter email" required>
-
-            <label>Password</label>
-            <input id="password" type="password"
-                   placeholder="Enter password" required minlength="6">
-
-            <button type="submit" class="primary-btn full-btn" id="authSubmit">
-                Login
-            </button>
+  <!-- ========== LOGIN / SIGN UP ========== -->
+  <section class="page container" id="login">
+    <div class="grid">
+      <div>
+        <h2>Login</h2>
+        <form id="loginForm" class="card">
+          <input type="email" id="loginEmail" placeholder="Email" required>
+          <input type="password" id="loginPassword" placeholder="Password" required>
+          <button class="btn">Login</button>
         </form>
-
-        <p class="auth-note" id="authNote">
-            New here? Create an account to get started.
-        </p>
-    </div>
-</div>
-
-<!-- USER INFORMATION -->
-<section class="welcome-strip hidden" id="userWelcome">
-    <div>
-        <span class="eyebrow">YOUR ACCOUNT</span>
-        <h3>Welcome, <span id="welcomeName">User</span>!</h3>
-        <p id="welcomeRole"></p>
-    </div>
-    <span class="account-badge" id="accountBadge"></span>
-</section>
-
-<!-- WASTE COLLECTOR DASHBOARD -->
-<section class="section dashboard hidden" id="collectorDashboard">
-
-    <div class="section-heading">
-        <span class="eyebrow">WASTE COLLECTOR SPACE</span>
-        <h2>Your Collector Dashboard</h2>
-        <p>Give reusable materials a second life and earn from your waste.</p>
-    </div>
-
-    <div class="stats-grid">
-        <div class="stat-card">
-            <span>💰</span>
-            <h3 id="totalEarnings">Rs. 0</h3>
-            <p>Total Earnings</p>
-        </div>
-
-        <div class="stat-card">
-            <span>♻</span>
-            <h3 id="materialCount">0</h3>
-            <p>Materials Listed</p>
-        </div>
-
-        <div class="stat-card">
-            <span>🤝</span>
-            <h3 id="transactionCount">0</h3>
-            <p>Completed Transactions</p>
-        </div>
-
-        <div class="stat-card">
-            <span>📩</span>
-            <h3 id="requestCount">0</h3>
-            <p>Incoming Requests</p>
-        </div>
-    </div>
-
-    <div class="dashboard-title">
-        <h3>Your Materials</h3>
-        <button class="primary-btn" id="openMaterialForm">
-            + Add Item
-        </button>
-    </div>
-
-    <div id="materialFormContainer" class="form-card hidden">
-        <h3 id="materialFormTitle">Add New Material</h3>
-
-        <form id="materialForm">
-
-            <input type="hidden" id="materialEditId">
-
-            <label>Material Name</label>
-            <input id="materialName" required placeholder="e.g. Plastic Bottles">
-
-            <label>Description</label>
-            <textarea id="materialDescription" required
-                      placeholder="Describe the condition and quality"></textarea>
-
-            <label>Category</label>
-            <select id="materialCategory" required>
-                <option value="">Select Category</option>
-                <option>Plastic</option>
-                <option>Paper</option>
-                <option>Metal</option>
-                <option>Glass</option>
-                <option>Textile</option>
-                <option>Electronic Waste</option>
-                <option>Other</option>
-            </select>
-
-            <div class="form-row">
-                <div>
-                    <label>Price (NPR)</label>
-                    <input type="number" id="materialPrice" min="0" required>
-                </div>
-
-                <div>
-                    <label>Weight (kg)</label>
-                    <input type="number" id="materialWeight"
-                           min="0.01" step="0.01" required>
-                </div>
-            </div>
-
-            <label>Material Photograph</label>
-            <input type="file" id="materialImage"
-                   accept="image/*" capture="environment">
-
-            <img id="materialPreview" class="image-preview hidden" alt="Material preview">
-
-            <div class="form-actions">
-                <button type="submit" class="primary-btn" id="materialSubmit">
-                    List Item
-                </button>
-                <button type="button" class="secondary-btn" id="cancelMaterial">
-                    Cancel
-                </button>
-            </div>
+      </div>
+      <div>
+        <h2>Sign Up</h2>
+        <form id="signupForm" class="card">
+          <input id="name" placeholder="Full name" maxlength="60" required>
+          <input type="email" id="email" placeholder="Email" required>
+          <input type="tel" id="mobile" placeholder="Mobile number (10 digits)" pattern="[0-9]{10}" maxlength="10" title="Enter 10 digits" required>
+          <input type="password" id="password" placeholder="Password (6+ characters)" minlength="6" required>
+          <select id="type">
+            <option value="Collector">Waste Collector</option>
+            <option value="Creator">Creator</option>
+          </select>
+          <button class="btn">Create Account</button>
         </form>
+      </div>
     </div>
+  </section>
 
-    <div id="collectorMaterials" class="product-grid">
-        <p class="empty-state">Your listed materials will appear here.</p>
+  <!-- ========== WASTE COLLECTOR DASHBOARD ========== -->
+  <section class="page container" id="collector">
+    <h2>Waste Collector Dashboard</h2>
+    <div class="stats" id="stats"></div>
+    <h3>My Materials</h3>
+    <div class="grid" id="myMaterials"></div>
+    <h2>Incoming Requests</h2>
+    <div class="grid" id="incoming"></div>
+  </section>
+
+  <!-- ========== CREATOR DASHBOARD: three features ========== -->
+  <section class="page container" id="creator">
+    <h2>Creator Dashboard</h2>
+    <div class="grid">
+      <a class="feature" href="#materials"><span>🛒</span><b>Materials Available</b></a>
+      <a class="feature" href="#ideas"><span>💡</span><b>Ideas</b></a>
+      <a class="feature" href="#selling"><span>🏪</span><b>Selling Products</b></a>
     </div>
+  </section>
 
-    <div class="dashboard-title">
-        <h3>Incoming Material Requests</h3>
+  <!-- Feature 1 -->
+  <section class="page container" id="materials">
+    <a href="#creator">← Creator Dashboard</a>
+    <h2>Materials Available</h2>
+    <input id="materialSearch" placeholder="Search materials...">
+    <select id="materialCategory" class="categories"></select>
+    <div class="grid" id="allMaterials"></div>
+    <h2>My Requests</h2>
+    <div class="grid" id="myRequests"></div>
+  </section>
+
+  <!-- Feature 2 -->
+  <section class="page container" id="ideas">
+    <a href="#creator">← Creator Dashboard</a>
+    <h2>Ideas: AI Creative Assistant</h2>
+    <form id="ideaForm" class="card">
+      <textarea id="ideaMaterials" placeholder="Which waste materials do you have? e.g. plastic bottles, old clothes" maxlength="500" required></textarea>
+      <textarea id="ideaDetails" placeholder="Quantity and condition, e.g. 10 clean bottles, 2 torn jeans" maxlength="500" required></textarea>
+      <div class="picker" id="ideaPhoto"></div>
+      <button class="btn btn-light" id="ideaBtn">✨ Generate Ideas</button>
+    </form>
+    <p id="ideaStatus"></p>
+    <div class="grid" id="ideaList"></div>
+  </section>
+
+  <!-- Feature 3 -->
+  <section class="page container" id="selling">
+    <a href="#creator">← Creator Dashboard</a>
+    <h2>Selling Products</h2>
+    <form id="productForm" class="card">
+      <h3 id="productTitle">List a new product</h3>
+      <input id="pName" placeholder="Product name" maxlength="80" required>
+      <textarea id="pDescription" placeholder="Product description" maxlength="600" required></textarea>
+      <input id="pMaterials" placeholder="Materials used" maxlength="200" required>
+      <select id="pCategory" class="productCategories" required></select>
+      <input type="number" id="pPrice" placeholder="Selling price (Rs.)" min="1" required>
+      <input type="number" id="pQuantity" placeholder="Available quantity" min="0" step="1" required>
+      <div class="picker" id="productPhoto"></div>
+      <button class="btn" id="productBtn">List Product</button>
+      <button class="btn btn-grey" type="button" id="productCancel" hidden>Cancel editing</button>
+    </form>
+    <h2>My Products</h2>
+    <div class="grid" id="myProducts"></div>
+    <h2>Orders Received</h2>
+    <div class="grid" id="sales"></div>
+  </section>
+
+  <!-- ========== MARKETPLACE ========== -->
+  <section class="page container" id="marketplace">
+    <h2>Marketplace</h2>
+    <input id="productSearch" placeholder="Search products...">
+    <select id="productCategory" class="productCategories"></select>
+    <div class="grid" id="productList"></div>
+    <h2>My Orders</h2>
+    <div class="grid" id="myOrders"></div>
+  </section>
+
+  <!-- ========== INBOX ========== -->
+  <section class="page container" id="inbox">
+    <h2>Inbox</h2>
+    <select id="to"></select>
+    <div id="thread"></div>
+    <form id="messageForm" class="card">
+      <input id="text" placeholder="Write a message" maxlength="1000" required>
+      <button class="btn">Send</button>
+    </form>
+  </section>
+
+  <!-- ========== ABOUT US ========== -->
+  <section class="page container" id="about">
+    <h2>About Us</h2>
+    <div class="card">
+      <p>At Waste to Wonder, we believe that waste isn't the end of a product's journey; it's the beginning of a new possibility.</p>
+      <p>We are an AI-powered platform that connects waste collectors, creative minds, and customers to give reusable materials a second life. By combining technology, creativity, and sustainability, we make it easier to discover, exchange, and transform waste into valuable products.</p>
+      <p>From helping collectors earn through reusable materials to inspiring creators with AI-powered product ideas, our mission is to turn environmental challenges into opportunities.</p>
+      <p>We don't just see waste. We see potential, creativity, and a better future.</p>
+      <p><b>Waste to Wonder – Don't Waste It. Reimagine It</b></p>
     </div>
-
-    <div id="incomingRequests" class="request-list">
-        <p class="empty-state">No requests yet.</p>
-    </div>
-</section>
-
-<!-- CREATOR DASHBOARD -->
-<section class="section dashboard hidden" id="creatorDashboard">
-
-    <div class="section-heading">
-        <span class="eyebrow">CREATOR SPACE</span>
-        <h2>Welcome to Your Creative World</h2>
-        <p>Discover materials, explore ideas and sell your creations.</p>
-    </div>
-
-    <div class="creator-features">
-
-        <button class="feature-card" data-feature="materials">
-            <div class="feature-icon">🛒</div>
-            <h3>Materials Available</h3>
-            <p>Discover reusable materials listed by waste collectors.</p>
-            <span>Explore Materials →</span>
-        </button>
-
-        <button class="feature-card" data-feature="ideas">
-            <div class="feature-icon">💡</div>
-            <h3>Ideas</h3>
-            <p>Use AI to transform waste materials into creative products.</p>
-            <span>Generate Ideas →</span>
-        </button>
-
-        <button class="feature-card" data-feature="selling">
-            <div class="feature-icon">🏪</div>
-            <h3>Selling Products</h3>
-            <p>List your handmade and upcycled products for sale.</p>
-            <span>Sell Products →</span>
-        </button>
-
-    </div>
-</section>
-
-<!-- CREATOR MATERIALS INTERFACE -->
-<section class="section feature-page hidden" id="materialsPage">
-
-    <button class="back-btn" data-back="creatorDashboard">← Back to Dashboard</button>
-
-    <div class="section-heading">
-        <span class="eyebrow">REUSE MARKET</span>
-        <h2>Materials Available</h2>
-        <p>Find affordable reusable materials from local waste collectors.</p>
-    </div>
-
-    <div class="shop-toolbar">
-        <input type="search" id="materialSearch"
-               placeholder="Search materials...">
-
-        <select id="materialFilter">
-            <option value="all">All Categories</option>
-            <option>Plastic</option>
-            <option>Paper</option>
-            <option>Metal</option>
-            <option>Glass</option>
-            <option>Textile</option>
-            <option>Electronic Waste</option>
-            <option>Other</option>
-        </select>
-    </div>
-
-    <div class="product-grid" id="availableMaterials">
-        <p class="empty-state">Loading available materials...</p>
-    </div>
-</section>
-
-<!-- AI IDEAS INTERFACE -->
-<section class="section feature-page hidden" id="ideasPage">
-
-    <button class="back-btn" data-back="creatorDashboard">← Back to Dashboard</button>
-
-    <div class="section-heading">
-        <span class="eyebrow">AI CREATIVE ASSISTANT</span>
-        <h2>Turn Waste Into Wonders</h2>
-        <p>Tell us what materials you have. Discover what you can create!</p>
-    </div>
-
-    <div class="form-card ai-card">
-        <form id="ideasForm">
-
-            <label>Available Waste Materials</label>
-            <textarea id="ideaMaterials" required
-                placeholder="Example: 5 plastic bottles, 2 cardboard boxes, old clothes..."></textarea>
-
-            <label>Condition and Quantity</label>
-            <textarea id="ideaCondition"
-                placeholder="Describe the quantity, size and condition of your materials."></textarea>
-
-            <label>Upload a Photograph (Optional)</label>
-            <input type="file" id="ideaImage" accept="image/*" capture="environment">
-
-            <img id="ideaPreview" class="image-preview hidden" alt="Ideas reference preview">
-
-            <button type="submit" class="primary-btn full-btn" id="generateIdeas">
-                ✨ Generate Ideas
-            </button>
-        </form>
-
-        <p class="muted small-text">
-            AI suggestions are creative recommendations. Check material safety
-            and suitability before making a product.
-        </p>
-    </div>
-
-    <div id="aiResults" class="ai-results">
-        <p class="empty-state">Your creative ideas will appear here.</p>
-    </div>
-</section>
-
-<!-- SELLING PRODUCTS -->
-<section class="section feature-page hidden" id="sellingPage">
-
-    <button class="back-btn" data-back="creatorDashboard">← Back to Dashboard</button>
-
-    <div class="section-heading">
-        <span class="eyebrow">YOUR BUSINESS SPACE</span>
-        <h2>Sell Your Creations</h2>
-        <p>Share your upcycled products with the world.</p>
-    </div>
-
-    <div class="form-card">
-        <h3 id="productFormTitle">List a New Product</h3>
-
-        <form id="productForm">
-
-            <input type="hidden" id="productEditId">
-
-            <label>Product Name</label>
-            <input id="productName" required placeholder="Enter product name">
-
-            <label>Product Description</label>
-            <textarea id="productDescription" required
-                placeholder="Describe your creation"></textarea>
-
-            <label>Materials Used</label>
-            <textarea id="productMaterials" required
-                placeholder="Example: Plastic bottles, old fabric"></textarea>
-
-            <label>Product Category</label>
-            <select id="productCategory" required>
-                <option value="">Select Category</option>
-                <option>Home Decor</option>
-                <option>Fashion</option>
-                <option>Accessories</option>
-                <option>Furniture</option>
-                <option>Art and Crafts</option>
-                <option>Other</option>
-            </select>
-
-            <div class="form-row">
-                <div>
-                    <label>Selling Price (NPR)</label>
-                    <input type="number" id="productPrice" min="1" required>
-                </div>
-
-                <div>
-                    <label>Available Quantity</label>
-                    <input type="number" id="productQuantity" min="1" required>
-                </div>
-            </div>
-
-            <label>Product Photograph</label>
-            <input type="file" id="productImage"
-                   accept="image/*" capture="environment">
-
-            <img id="productPreview" class="image-preview hidden" alt="Product preview">
-
-            <div class="form-actions">
-                <button type="submit" class="primary-btn" id="productSubmit">
-                    List Product
-                </button>
-
-                <button type="button" class="secondary-btn" id="cancelProduct">
-                    Cancel
-                </button>
-            </div>
-        </form>
-    </div>
-
-    <div class="dashboard-title">
-        <h3>Your Listed Products</h3>
-    </div>
-
-    <div id="creatorProducts" class="product-grid">
-        <p class="empty-state">Your products will appear here.</p>
-    </div>
-</section>
-
-<!-- MARKETPLACE -->
-<section class="section" id="marketplace">
-
-    <div class="section-heading">
-        <span class="eyebrow">DISCOVER UNIQUE CREATIONS</span>
-        <h2>Our Marketplace</h2>
-        <p>Explore creative products made from reusable materials.</p>
-    </div>
-
-    <div class="shop-toolbar">
-        <input type="search" id="productSearch"
-               placeholder="Search products...">
-
-        <select id="productFilter">
-            <option value="all">All Categories</option>
-            <option>Home Decor</option>
-            <option>Fashion</option>
-            <option>Accessories</option>
-            <option>Furniture</option>
-            <option>Art and Crafts</option>
-            <option>Other</option>
-        </select>
-    </div>
-
-    <div id="marketplaceProducts" class="product-grid">
-        <p class="empty-state">Loading products...</p>
-    </div>
-</section>
-
-<!-- CART -->
-<section class="section cart-section hidden" id="cartSection">
-
-    <div class="section-heading">
-        <span class="eyebrow">YOUR SHOPPING</span>
-        <h2>Shopping Cart</h2>
-    </div>
-
-    <div id="cartItems"></div>
-
-    <div class="cart-total">
-        <h3>Total: Rs. <span id="cartTotal">0</span></h3>
-        <button class="primary-btn" id="checkoutButton">
-            Proceed to Checkout
-        </button>
-    </div>
-</section>
-
-<!-- INBOX -->
-<section class="section" id="inbox">
-
-    <div class="section-heading">
-        <span class="eyebrow">STAY CONNECTED</span>
-        <h2>Your Inbox</h2>
-        <p>Communicate with collectors, creators and customers.</p>
-    </div>
-
-    <div class="inbox-layout">
-        <div class="conversation-list">
-            <h3>Conversations</h3>
-            <div id="conversationList">
-                <p class="empty-state">Login to view your conversations.</p>
-            </div>
-        </div>
-
-        <div class="chat-window">
-            <div id="chatHeader">
-                <h3>Select a conversation</h3>
-            </div>
-
-            <div class="chat-messages" id="chatMessages">
-                <p class="empty-state">Your messages will appear here.</p>
-            </div>
-
-            <form id="messageForm" class="message-form">
-                <input id="messageInput" placeholder="Write a message..." required>
-                <button type="submit" aria-label="Send message">➤</button>
-            </form>
-        </div>
-    </div>
-</section>
-
-<!-- ABOUT US -->
-<section class="section about-section" id="about">
-
-    <div class="section-heading">
-        <span class="eyebrow">OUR PURPOSE</span>
-        <h2>About Us</h2>
-    </div>
-
-    <div class="about-content">
-        <p>At Waste to Wonder, we believe that waste isn't the end of a product's journey; it's the beginning of a new possibility.</p>
-
-        <p>We are an AI-powered platform that connects waste collectors, creative minds, and customers to give reusable materials a second life. By combining technology, creativity, and sustainability, we make it easier to discover, exchange, and transform waste into valuable products.</p>
-
-        <p>From helping collectors earn through reusable materials to inspiring creators with AI-powered product ideas, our mission is to turn environmental challenges into opportunities.</p>
-
-        <p>We don't just see waste. We see potential, creativity, and a better future.</p>
-
-        <h3>Waste to Wonder – Don't Waste It. Reimagine It</h3>
-    </div>
-</section>
-
-</main>
-
-<!-- PRODUCT DETAILS MODAL -->
-<div class="modal hidden" id="detailsModal">
-    <div class="modal-content details-content">
-        <button class="close-btn" data-close="detailsModal">×</button>
-        <div id="detailsBody"></div>
-    </div>
-</div>
-
-<!-- CHECKOUT MODAL -->
-<div class="modal hidden" id="checkoutModal">
-    <div class="modal-content">
-        <button class="close-btn" data-close="checkoutModal">×</button>
-        <h2>Confirm Your Order</h2>
-
-        <form id="checkoutForm">
-            <label>Delivery Name</label>
-            <input id="deliveryName" required>
-
-            <label>Contact Number</label>
-            <input id="deliveryPhone" type="tel" required>
-
-            <label>Delivery Address</label>
-            <textarea id="deliveryAddress" required></textarea>
-
-            <div id="checkoutSummary"></div>
-
-            <button type="submit" class="primary-btn full-btn">
-                Confirm Demonstration Order
-            </button>
-        </form>
-
-        <p class="muted small-text">
-            This is a demonstration checkout. No real payment will be collected.
-        </p>
-    </div>
-</div>
-
-<!-- NOTIFICATION -->
-<div id="toast" class="toast hidden" role="status"></div>
-
-<!-- FOOTER -->
-<footer>
-    <h3>Waste to Wonder ♻</h3>
-    <p>Don't Waste It. Reimagine It.</p>
-    <p>© 2026 Waste to Wonder. All rights reserved.</p>
-</footer>
-
+  </section>
+
+  <!-- Popup: add or edit a material -->
+  <dialog id="itemBox">
+    <form id="wasteForm">
+      <h3 id="formTitle">Add Item</h3>
+      <input id="material" placeholder="Material name" maxlength="80" required>
+      <textarea id="description" placeholder="Material description" maxlength="600" required></textarea>
+      <select id="category" class="materialCategories" required></select>
+      <input type="number" id="itemPrice" placeholder="Price (Rs.)" min="0" required>
+      <input type="number" id="weight" placeholder="Weight (kg)" min="0.1" step="0.1" required>
+      <input id="place" placeholder="Pickup location" maxlength="100" required>
+      <select id="status"><option value="yes">Available</option><option value="no">Not available</option></select>
+      <div class="picker" id="materialPhoto"></div>
+      <button class="btn btn-light" id="saveBtn">List Item</button>
+      <button class="btn btn-grey" type="button" id="cancelBtn">Cancel</button>
+    </form>
+  </dialog>
+
+  <!-- Popup: product details and demonstration checkout -->
+  <dialog id="buyBox">
+    <div id="buyInfo"></div>
+    <form id="buyForm">
+      <label for="buyQuantity">Quantity</label>
+      <input type="number" id="buyQuantity" min="1" step="1" value="1" required>
+      <p class="price" id="buyTotal"></p>
+      <p><small>Demonstration checkout: no real payment is made.</small></p>
+      <button class="btn btn-light" id="orderBtn">Place Demo Order</button>
+      <button class="btn btn-grey" type="button" id="buyClose">Close</button>
+    </form>
+  </dialog>
+
+  <footer>Waste to Wonder · Don't Waste It. Reimagine It.</footer>
+  <script src="script.js"></script>
 </body>
 </html>
+
