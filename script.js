@@ -1,301 +1,787 @@
-// ===== 1. HELPERS =====
-const get = id => document.getElementById(id);
-const load = key => JSON.parse(localStorage.getItem(key)) || [];
-// Returns false if the browser's storage is full
-function save(key, data) {
+
+// =====================================
+// WASTE TO WONDER - FRONTEND JAVASCRIPT
+// =====================================
+
+// Load saved data from the browser
+function loadData(key, fallback) {
   try {
-    localStorage.setItem(key, JSON.stringify(data));
-    return true;
-  } catch (error) {
-    alert("Storage is full. Please delete some old items.");
-    return false;
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : fallback;
+  } catch {
+    return fallback;
   }
 }
 
-// Stops text typed by users from being treated as HTML code
-function safe(text) {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML.replace(/"/g, "&quot;");
-}
-
-function currentUser() {
-  return load("users").find(u => u.email === localStorage.getItem("loggedInEmail"));
-}
-
-// ===== 2. CHANGING PAGES =====
-function showPage() {
-  let page = location.hash.slice(1) || "home";
-  if (!get(page)) page = "home";
-  const user = currentUser();
-
-  // Private pages need a login
-  if (["collector", "creator", "inbox"].includes(page) && !user) {
-    location.hash = "login";
-    return;
+let currentUser = loadData("ww_user", null);
+let materials = loadData("ww_materials", [
+  {
+    id: 1,
+    name: "Plastic Bottles",
+    category: "Plastic",
+    quantity: "5 kg",
+    price: 100,
+    location: "Kathmandu",
+    description: "Clean plastic bottles suitable for upcycling.",
+    image: "",
+    owner: "Demo Collector",
+    status: "Available"
+  },
+  {
+    id: 2,
+    name: "Old Cardboard",
+    category: "Paper",
+    quantity: "3 kg",
+    price: 60,
+    location: "Lalitpur",
+    description: "Reusable cardboard for crafts and packaging.",
+    image: "",
+    owner: "Demo Collector",
+    status: "Available"
+  },
+  {
+    id: 3,
+    name: "Scrap Fabric",
+    category: "Fabric",
+    quantity: "2 kg",
+    price: 150,
+    location: "Bhaktapur",
+    description: "Fabric pieces that can be used for handmade products.",
+    image: "",
+    owner: "Demo Collector",
+    status: "Available"
   }
-  // Each dashboard is only for its own account type
-  if ((page === "collector" || page === "creator") && user.type.toLowerCase() !== page) {
-    alert("This page is only for " + (page === "collector" ? "Waste Collector" : "Creator") + " accounts.");
-    location.hash = user.type.toLowerCase();
-    return;
-  }
+]);
 
-  document.querySelectorAll(".page").forEach(s => s.classList.toggle("active", s.id === page));
-  document.querySelectorAll(".links a").forEach(a => a.classList.toggle("active", a.hash === "#" + page));
-  get("loginLink").hidden = !!user;
-  get("logoutBtn").hidden = !user;
-  get("links").classList.remove("open");
+let products = loadData("ww_products", []);
+let cart = loadData("ww_cart", []);
 
-  if (page === "collector") showMyMaterials();
-  if (page === "creator") showAllMaterials();
-  if (page === "marketplace") showProducts();
-  if (page === "inbox") showInbox();
-}
-
-// ===== 3. SIGN UP, LOGIN, LOGOUT =====
-function startSession(user) {
-  localStorage.setItem("loggedInEmail", user.email);
-  location.hash = user.type.toLowerCase();
-}
-
-get("signupForm").onsubmit = event => {
-  event.preventDefault();
-  const users = load("users");
-  const user = {
-    name: get("name").value,
-    email: get("email").value.toLowerCase(),
-    mobile: get("mobile").value,
-    password: get("password").value,
-    type: get("type").value
-  };
-  if (users.some(u => u.email === user.email)) return alert("This email is already registered.");
-  users.push(user);
-  if (!save("users", users)) return;
-  event.target.reset();
-  startSession(user);
-};
-
-get("loginForm").onsubmit = event => {
-  event.preventDefault();
-  const email = get("loginEmail").value.toLowerCase();
-  const user = load("users").find(u => u.email === email && u.password === get("loginPassword").value);
-  if (!user) return alert("Wrong email or password.");
-  event.target.reset();
-  startSession(user);
-};
-
-get("logoutBtn").onclick = () => {
-  localStorage.removeItem("loggedInEmail");
-  location.hash = "home";
-  showPage();
-};
-
-// ===== 4. CARDS (used by the dashboards and the marketplace) =====
-function findUser(email) {
-  return load("users").find(u => u.email === email) || { name: "Unknown", type: "" };
-}
-
-const typeName = type => type === "Collector" ? "Waste Collector" : type;
-
-// Builds one card. "buttons" is the HTML shown at the bottom.
-function card(item, buttons) {
-  const owner = findUser(item.owner);
-  const isMaterial = item.quantity !== undefined;
-  const status = item.status || "Available";
-  // Phone numbers are only shown to people who are logged in
-  const mobile = currentUser() ? safe(owner.mobile || "Not given") : "Log in to see";
-  return `
-    <div class="card">
-      ${item.photo ? `<img src="${item.photo}" alt="${safe(item.name)}">` : `<div class="no-photo">${isMaterial ? "♻️" : "🎁"}</div>`}
-      <h3>${safe(item.name)}</h3>
-      <p class="price">Rs. ${safe(item.price || 0)}</p>
-      ${isMaterial ? `<p>${safe(item.quantity)} kg · ${safe(item.category || "Other")} · ${safe(item.place)}</p>` : `<p>${safe(item.details)}</p>`}
-      <span class="badge ${status === "Sold" ? "sold" : ""}">${status}</span>
-      <p>👤 ${safe(owner.name)}<br>📞 ${mobile}</p>
-      ${buttons}
-    </div>`;
-}
-
-// ===== 5. WASTE COLLECTOR =====
-let editId = null;     // the item being edited (null means a new item)
-let photoData = "";    // the chosen photo
-
-// Makes a photo small, because localStorage has very little space
-async function shrinkPhoto(file) {
-  const picture = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.min(400, picture.width);
-  canvas.height = picture.height * canvas.width / picture.width;
-  canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.7);
-}
-
-function showPreview() {
-  get("preview").hidden = !photoData;
-  get("preview").src = photoData;
-}
-
-async function choosePhoto(event) {
-  const file = event.target.files[0];
-  if (!file) return;
+// Save information in this browser
+function saveData() {
   try {
-    photoData = await shrinkPhoto(file);
-    showPreview();
+    localStorage.setItem("ww_user", JSON.stringify(currentUser));
+    localStorage.setItem("ww_materials", JSON.stringify(materials));
+    localStorage.setItem("ww_products", JSON.stringify(products));
+    localStorage.setItem("ww_cart", JSON.stringify(cart));
   } catch (error) {
-    alert("This picture could not be read. Please try a JPG or PNG.");
+    alert("Browser storage is full. Try using smaller photos.");
   }
-  event.target.value = "";
-}
-get("camera").onchange = choosePhoto;
-get("photo").onchange = choosePhoto;
-
-function openItemBox(id) {
-  const item = load("materials").find(m => m.id === id);
-  editId = item ? item.id : null;
-  get("wasteForm").reset();
-  get("formTitle").textContent = item ? "Edit Item" : "Add Item";
-  get("saveBtn").textContent = item ? "Save Changes" : "List Item";
-  if (item) {
-    get("material").value = item.name;
-    get("itemPrice").value = item.price || 0;
-    get("quantity").value = item.quantity;
-    get("category").value = item.category || "Other";
-    get("place").value = item.place;
-    get("status").value = item.status || "Available";
-  }
-  photoData = item ? item.photo || "" : "";
-  showPreview();
-  get("itemBox").showModal();
-}
-get("cancelBtn").onclick = () => get("itemBox").close();
-
-get("wasteForm").onsubmit = event => {
-  event.preventDefault();
-  if (!photoData && editId === null) return alert("Please take or upload a photo.");
-  const materials = load("materials");
-  const item = {
-    id: editId || Date.now(),
-    owner: currentUser().email,
-    name: get("material").value,
-    price: get("itemPrice").value,
-    quantity: get("quantity").value,
-    category: get("category").value,
-    place: get("place").value,
-    status: get("status").value,
-    photo: photoData
-  };
-  const index = materials.findIndex(m => m.id === editId);
-  if (index >= 0) materials[index] = item;
-  else materials.push(item);
-  if (!save("materials", materials)) return;
-  get("itemBox").close();
-  showMyMaterials();
-};
-
-function showMyMaterials() {
-  const mine = load("materials").filter(m => m.owner === currentUser().email);
-  const weight = mine.reduce((sum, m) => sum + Number(m.quantity), 0);
-  get("summary").textContent = "Listings: " + mine.length + " · Total weight: " + Math.round(weight * 10) / 10 + " kg";
-
-  // The + button is the first box, and the items sit next to it
-  const addButton = `<button class="add-card" onclick="openItemBox()"><span>+</span>Add Item</button>`;
-  get("myMaterials").innerHTML = addButton + mine.slice().reverse().map(m => card(m, `
-    <button class="btn" onclick="openItemBox(${m.id})">Edit</button>
-    <button class="btn btn-red" onclick="removeItem('materials', ${m.id})">Remove</button>`)).join("");
 }
 
-function removeItem(listName, id) {
-  if (!confirm("Remove this listing?")) return;
-  save(listName, load(listName).filter(i => i.id !== id));
-  showPage();
+// Show a small notification
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2500);
 }
 
-// ===== 6. CREATOR AND MARKETPLACE =====
-function requestButton(item, listName, label) {
-  const user = currentUser();
-  if (user && item.owner === user.email) return `<br><button class="btn btn-red" onclick="removeItem('${listName}', ${item.id})">Remove</button>`;
-  if (item.status === "Sold") return "";
-  return `<button class="btn" onclick="sendMessage('${item.id}', '${listName}')">${label}</button>`;
-}
-
-function showAllMaterials() {
-  const word = get("search").value.toLowerCase();
-  get("allMaterials").innerHTML = load("materials")
-    .filter(m => (m.name + " " + (m.category || "") + " " + m.place).toLowerCase().includes(word))
-    .reverse()
-    .map(m => card(m, requestButton(m, "materials", "Request")))
-    .join("") || "<p>No materials found.</p>";
-}
-get("search").oninput = showAllMaterials;
-
-get("productForm").onsubmit = event => {
-  event.preventDefault();
-  const products = load("products");
-  products.push({
-    id: Date.now(),
-    owner: currentUser().email,
-    name: get("title").value,
-    price: get("price").value,
-    details: get("details").value
+// Change between website pages
+function showPage(pageName) {
+  document.querySelectorAll(".page").forEach(page => {
+    page.classList.remove("active");
   });
-  if (!save("products", products)) return;
-  event.target.reset();
-  location.hash = "marketplace";
-};
 
-function showProducts() {
-  const choice = get("filter").value;
-  let html = "";
-  if (choice !== "materials") html += load("products").reverse().map(p => card(p, requestButton(p, "products", "Contact Seller"))).join("");
-  if (choice !== "products") html += load("materials").reverse().map(m => card(m, requestButton(m, "materials", "Contact Seller"))).join("");
-  get("productList").innerHTML = html || "<p>Nothing is listed yet.</p>";
+  const selectedPage = document.getElementById(pageName);
+
+  if (selectedPage) {
+    selectedPage.classList.add("active");
+  }
+
+  if (pageName === "dashboard") {
+    updateDashboard();
+  }
+
+  if (pageName === "marketplace") {
+    renderMaterials();
+  }
+
+  if (pageName === "cart") {
+    renderCart();
+  }
+
+  if (pageName === "sell") {
+    renderProducts();
+  }
+
+  if (pageName === "home") {
+    renderHomeMaterials();
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
-get("filter").onchange = showProducts;
 
-// ===== 7. MESSAGES =====
-function addMessage(to, text) {
-  const messages = load("messages");
-  messages.push({ from: currentUser().email, to: to, text: text });
-  save("messages", messages);
-}
+// Demo login
+function login() {
+  const name = document.getElementById("userName").value.trim();
+  const role = document.getElementById("userRole").value;
 
-// Used by the "Request" and "Contact Seller" buttons
-function sendMessage(id, listName) {
-  const user = currentUser();
-  if (!user) {
-    location.hash = "login";
+  if (!name) {
+    showToast("Please enter your name.");
     return;
   }
-  const item = load(listName).find(i => String(i.id) === id);
-  if (item.owner === user.email) return alert("This is your own item.");
-  addMessage(item.owner, "Hello, I am interested in: " + item.name);
-  alert("Message sent!");
+
+  currentUser = { name, role };
+  saveData();
+
+  updateNavigation();
+  updateDashboard();
+
+  showToast("Welcome, " + name + "!");
+  showPage("dashboard");
 }
 
-function showInbox() {
-  const me = currentUser().email;
-  get("to").innerHTML = load("users").filter(u => u.email !== me)
-    .map(u => `<option value="${safe(u.email)}">${safe(u.name)} (${typeName(u.type)})</option>`).join("");
-
-  get("messageList").innerHTML = load("messages")
-    .filter(m => m.from === me || m.to === me)
-    .reverse()
-    .map(m => `
-      <div class="card">
-        <b>${m.from === me ? "To: " + safe(findUser(m.to).name) : "From: " + safe(findUser(m.from).name)}</b>
-        <p>${safe(m.text)}</p>
-      </div>`).join("") || "<p>No messages yet.</p>";
+// Logout
+function logout() {
+  currentUser = null;
+  saveData();
+  updateNavigation();
+  showToast("You have logged out.");
+  showPage("home");
 }
 
-get("messageForm").onsubmit = event => {
+// Update login and logout buttons
+function updateNavigation() {
+  const loginButton = document.getElementById("loginButton");
+  const logoutButton = document.getElementById("logoutButton");
+
+  if (currentUser) {
+    loginButton.classList.add("hidden");
+    logoutButton.classList.remove("hidden");
+  } else {
+    loginButton.classList.remove("hidden");
+    logoutButton.classList.add("hidden");
+  }
+}
+
+// Dashboard content according to role
+function updateDashboard() {
+  const collector = document.getElementById("collectorDashboard");
+  const creator = document.getElementById("creatorDashboard");
+  const guest = document.getElementById("guestDashboard");
+
+  collector.classList.add("hidden");
+  creator.classList.add("hidden");
+  guest.classList.add("hidden");
+
+  if (!currentUser) {
+    guest.classList.remove("hidden");
+    document.getElementById("dashboardTitle").textContent = "Dashboard";
+    document.getElementById("welcomeMessage").textContent = "";
+    return;
+  }
+
+  document.getElementById("welcomeMessage").textContent =
+    "Welcome back, " + currentUser.name + "!";
+
+  if (currentUser.role === "collector") {
+    document.getElementById("dashboardTitle").textContent =
+      "Collector Dashboard";
+
+    collector.classList.remove("hidden");
+    renderMyMaterials();
+    updateCollectorStats();
+  } else {
+    document.getElementById("dashboardTitle").textContent =
+      "Creator Dashboard";
+
+    creator.classList.remove("hidden");
+
+    document.getElementById("creatorMaterialCount").textContent =
+      materials.filter(item => item.status === "Available").length;
+
+    document.getElementById("creatorProductCount").textContent =
+      products.filter(item => item.owner === currentUser.name).length;
+
+    document.getElementById("creatorCartCount").textContent = cart.length;
+  }
+}
+
+// Read an uploaded photo
+function readImage(file) {
+  return new Promise(resolve => {
+    if (!file) {
+      resolve("");
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      showToast("Please select an image file.");
+      resolve("");
+      return;
+    }
+
+    // Resize image to reduce browser storage usage
+    const image = new Image();
+    const reader = new FileReader();
+
+    reader.onload = event => {
+      image.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxSize = 700;
+
+        let width = image.width;
+        let height = image.height;
+
+        if (width > height && width > maxSize) {
+          height = Math.round(height * maxSize / width);
+          width = maxSize;
+        } else if (height > maxSize) {
+          width = Math.round(width * maxSize / height);
+          height = maxSize;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0, width, height);
+
+        resolve(canvas.toDataURL("image/jpeg", 0.65));
+      };
+
+      image.onerror = () => resolve("");
+      image.src = event.target.result;
+    };
+
+    reader.onerror = () => resolve("");
+    reader.readAsDataURL(file);
+  });
+}
+
+// Add material form
+document.getElementById("materialForm").addEventListener("submit", async function(event) {
   event.preventDefault();
-  addMessage(get("to").value, get("text").value);
-  get("text").value = "";
-  showInbox();
-};
 
-// ===== 8. START THE WEBSITE =====
-get("menuBtn").onclick = () => get("links").classList.toggle("open");
-window.onhashchange = showPage;
-showPage();
+  if (!currentUser || currentUser.role !== "collector") {
+    showToast("Please log in as a collector.");
+    return;
+  }
+
+  const imageFile = document.getElementById("materialImage").files[0];
+  const image = await readImage(imageFile);
+
+  const material = {
+    id: Date.now(),
+    name: document.getElementById("materialName").value.trim(),
+    category: document.getElementById("materialCategory").value,
+    quantity: document.getElementById("materialQuantity").value.trim(),
+    price: Number(document.getElementById("materialPrice").value),
+    location: document.getElementById("materialLocation").value.trim(),
+    description: document.getElementById("materialDescription").value.trim(),
+    image: image,
+    owner: currentUser.name,
+    status: "Available"
+  };
+
+  materials.unshift(material);
+  saveData();
+
+  this.reset();
+  renderMyMaterials();
+  renderMaterials();
+  renderHomeMaterials();
+  updateCollectorStats();
+
+  showToast("Material added successfully!");
+});
+
+// Create a material card
+function materialCard(item) {
+  const imageContent = item.image
+    ? `<img src="${item.image}" alt="${escapeHTML(item.name)}">`
+    : "♻";
+
+  return `
+    <article class="product-card">
+      <div class="product-image">${imageContent}</div>
+      <div class="product-info">
+        <h3>${escapeHTML(item.name)}</h3>
+        <p>${escapeHTML(item.description || "Reusable material.")}</p>
+        <p class="product-meta">
+          ${escapeHTML(item.category)} · ${escapeHTML(item.quantity)}
+        </p>
+        <p class="product-meta">Location: ${escapeHTML(item.location)}</p>
+        <p class="product-meta">Collector: ${escapeHTML(item.owner)}</p>
+        <div class="price">NPR ${Number(item.price).toLocaleString("en-IN")}</div>
+        <button class="primary-button" onclick="requestMaterial(${item.id})">
+          Request Material
+        </button>
+      </div>
+    </article>
+  `;
+}
+
+// Display all available materials
+function renderMaterials() {
+  const container = document.getElementById("marketMaterials");
+  const search = document.getElementById("materialSearch").value.toLowerCase();
+  const category = document.getElementById("categoryFilter").value;
+
+  const filtered = materials.filter(item => {
+    const matchesSearch =
+      item.name.toLowerCase().includes(search) ||
+      item.location.toLowerCase().includes(search) ||
+      item.category.toLowerCase().includes(search);
+
+    const matchesCategory =
+      category === "All" || item.category === category;
+
+    return item.status === "Available" && matchesSearch && matchesCategory;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML =
+      `<div class="empty-state">No materials found. Try another search.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map(materialCard).join("");
+}
+
+// Display materials on homepage
+function renderHomeMaterials() {
+  const container = document.getElementById("homeMaterials");
+
+  const latest = materials
+    .filter(item => item.status === "Available")
+    .slice(0, 3);
+
+  container.innerHTML = latest.length
+    ? latest.map(materialCard).join("")
+    : `<div class="empty-state">No materials listed yet.</div>`;
+}
+
+// Show collector's own materials
+function renderMyMaterials() {
+  const container = document.getElementById("myMaterials");
+
+  if (!currentUser || currentUser.role !== "collector") return;
+
+  const mine = materials.filter(item => item.owner === currentUser.name);
+
+  if (mine.length === 0) {
+    container.innerHTML =
+      `<div class="empty-state">You haven't listed any materials yet.</div>`;
+    return;
+  }
+
+  container.innerHTML = mine.map(item => `
+    <div class="stack-item">
+      <h4>${escapeHTML(item.name)}</h4>
+      <p>${escapeHTML(item.category)} · ${escapeHTML(item.quantity)}</p>
+      <p>NPR ${Number(item.price).toLocaleString("en-IN")} · ${escapeHTML(item.status)}</p>
+      <p>${escapeHTML(item.location)}</p>
+      <div class="small-actions">
+        <button onclick="editMaterial(${item.id})">Edit</button>
+        <button onclick="toggleMaterial(${item.id})">
+          ${item.status === "Available" ? "Mark unavailable" : "Mark available"}
+        </button>
+        <button class="delete-button" onclick="deleteMaterial(${item.id})">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+// Collector statistics
+function updateCollectorStats() {
+  if (!currentUser || currentUser.role !== "collector") return;
+
+  const mine = materials.filter(item => item.owner === currentUser.name);
+
+  document.getElementById("myMaterialCount").textContent = mine.length;
+
+  document.getElementById("availableCount").textContent =
+    mine.filter(item => item.status === "Available").length;
+
+  document.getElementById("requestedCount").textContent =
+    mine.filter(item => item.status === "Requested").length;
+}
+
+// Edit a material
+function editMaterial(id) {
+  const item = materials.find(material => material.id === id);
+
+  if (!item) return;
+
+  const newName = prompt("Enter material name:", item.name);
+  if (newName === null || !newName.trim()) return;
+
+  const newQuantity = prompt("Enter quantity:", item.quantity);
+  if (newQuantity === null || !newQuantity.trim()) return;
+
+  const newPrice = prompt("Enter price in NPR:", item.price);
+  if (newPrice === null || newPrice.trim() === "" || Number(newPrice) < 0 || !Number.isFinite(Number(newPrice))) {
+    showToast("Please enter a valid price.");
+    return;
+  }
+
+  item.name = newName.trim();
+  item.quantity = newQuantity.trim();
+  item.price = Number(newPrice);
+
+  saveData();
+  renderMyMaterials();
+  renderMaterials();
+  renderHomeMaterials();
+
+  showToast("Material updated.");
+}
+
+// Mark material available/unavailable
+function toggleMaterial(id) {
+  const item = materials.find(material => material.id === id);
+
+  if (!item) return;
+
+  item.status = item.status === "Available" ? "Unavailable" : "Available";
+
+  saveData();
+  renderMyMaterials();
+  renderMaterials();
+  renderHomeMaterials();
+  updateCollectorStats();
+
+  showToast("Material status updated.");
+}
+
+// Delete material
+function deleteMaterial(id) {
+  if (!confirm("Are you sure you want to delete this material?")) return;
+
+  materials = materials.filter(item => item.id !== id);
+
+  saveData();
+  renderMyMaterials();
+  renderMaterials();
+  renderHomeMaterials();
+  updateCollectorStats();
+
+  showToast("Material deleted.");
+}
+
+// Request a material
+function requestMaterial(id) {
+  if (!currentUser) {
+    showToast("Please log in first.");
+    showPage("login");
+    return;
+  }
+
+  if (currentUser.role !== "creator") {
+    showToast("Log in as a creator to request materials.");
+    return;
+  }
+
+  const item = materials.find(material => material.id === id);
+
+  if (!item || item.status !== "Available") {
+    showToast("This material is no longer available.");
+    return;
+  }
+
+  if (item.owner === currentUser.name) {
+    showToast("You cannot request your own material.");
+    return;
+  }
+
+  item.status = "Requested";
+  item.requestedBy = currentUser.name;
+
+  saveData();
+  renderMaterials();
+  renderMyMaterials();
+  renderHomeMaterials();
+
+  showToast("Material request submitted!");
+}
+
+// Add a product
+document.getElementById("productForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  if (!currentUser || currentUser.role !== "creator") {
+    showToast("Please log in as a creator.");
+    return;
+  }
+
+  const imageFile = document.getElementById("productImage").files[0];
+  const image = await readImage(imageFile);
+
+  const product = {
+    id: Date.now(),
+    name: document.getElementById("productName").value.trim(),
+    price: Number(document.getElementById("productPrice").value),
+    description: document.getElementById("productDescription").value.trim(),
+    image: image,
+    owner: currentUser.name
+  };
+
+  products.unshift(product);
+  saveData();
+
+  this.reset();
+  renderProducts();
+
+  document.getElementById("creatorProductCount").textContent =
+    products.filter(item => item.owner === currentUser.name).length;
+
+  showToast("Product listed successfully!");
+});
+
+// Display creator's products
+function renderProducts() {
+  const container = document.getElementById("myProducts");
+
+  if (!currentUser || currentUser.role !== "creator") {
+    container.innerHTML = `<div class="empty-state">Log in as a creator to list products.</div>`;
+    return;
+  }
+
+  const mine = products.filter(item => item.owner === currentUser.name);
+
+  if (mine.length === 0) {
+    container.innerHTML = `<div class="empty-state">You haven't listed any products yet.</div>`;
+    return;
+  }
+
+  container.innerHTML = mine.map(item => `
+    <div class="stack-item">
+      <h4>${escapeHTML(item.name)}</h4>
+      <p>NPR ${Number(item.price).toLocaleString("en-IN")}</p>
+      <p>${escapeHTML(item.description)}</p>
+      <div class="small-actions">
+        <button class="delete-button" onclick="deleteProduct(${item.id})">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+// Delete product
+function deleteProduct(id) {
+  if (!confirm("Delete this product?")) return;
+
+  products = products.filter(item => item.id !== id);
+
+  saveData();
+  renderProducts();
+
+  if (currentUser) {
+    document.getElementById("creatorProductCount").textContent =
+      products.filter(item => item.owner === currentUser.name).length;
+  }
+
+  showToast("Product deleted.");
+}
+
+// Add a product to cart
+function addToCart(id) {
+  const product = products.find(item => item.id === id);
+
+  if (!product) return;
+
+  if (!currentUser) {
+    showToast("Please log in first.");
+    showPage("login");
+    return;
+  }
+
+  cart.push({
+    id: Date.now(),
+    productId: product.id,
+    name: product.name,
+    price: product.price
+  });
+
+  saveData();
+  updateCartCount();
+
+  showToast("Product added to cart.");
+}
+
+// Display products and materials in the home page
+function productCard(item) {
+  const imageContent = item.image
+    ? `<img src="${item.image}" alt="${escapeHTML(item.name)}">`
+    : "✦";
+
+  return `
+    <article class="product-card">
+      <div class="product-image">${imageContent}</div>
+      <div class="product-info">
+        <h3>${escapeHTML(item.name)}</h3>
+        <p>${escapeHTML(item.description || "Handmade upcycled product.")}</p>
+        <p class="product-meta">Created by ${escapeHTML(item.owner)}</p>
+        <div class="price">NPR ${Number(item.price).toLocaleString("en-IN")}</div>
+        <button class="primary-button" onclick="addToCart(${item.id})">
+          Add to Cart
+        </button>
+      </div>
+    </article>
+  `;
+}
+
+// Cart count in navigation
+function updateCartCount() {
+  document.getElementById("cartCount").textContent = cart.length;
+}
+
+// Display cart items
+function renderCart() {
+  const container = document.getElementById("cartItems");
+  const totalElement = document.getElementById("cartTotal");
+
+  if (cart.length === 0) {
+    container.innerHTML = `<div class="empty-state">Your cart is empty.</div>`;
+    totalElement.textContent = "0";
+    return;
+  }
+
+  container.innerHTML = cart.map(item => `
+    <div class="cart-row">
+      <div>
+        <strong>${escapeHTML(item.name)}</strong>
+        <p class="muted">NPR ${Number(item.price).toLocaleString("en-IN")}</p>
+      </div>
+      <button onclick="removeFromCart(${item.id})">Remove</button>
+    </div>
+  `).join("");
+
+  const total = cart.reduce((sum, item) => sum + Number(item.price), 0);
+  totalElement.textContent = total.toLocaleString("en-IN");
+}
+
+// Remove cart item
+function removeFromCart(id) {
+  cart = cart.filter(item => item.id !== id);
+
+  saveData();
+  renderCart();
+  updateCartCount();
+
+  showToast("Item removed.");
+}
+
+// Demo checkout
+function checkout() {
+  if (!currentUser) {
+    showToast("Please log in first.");
+    showPage("login");
+    return;
+  }
+
+  if (cart.length === 0) {
+    showToast("Your cart is empty.");
+    return;
+  }
+
+  const total = cart.reduce((sum, item) => sum + Number(item.price), 0);
+
+  alert(
+    "Demo order placed successfully!\n" +
+    "Total: NPR " + total.toLocaleString("en-IN") +
+    "\nNo real payment was made."
+  );
+
+  cart = [];
+  saveData();
+  renderCart();
+  updateCartCount();
+
+  showToast("Thank you for your order!");
+}
+
+// Simple built-in idea generator
+function generateIdeas() {
+  const material = document.getElementById("ideaMaterial").value.trim();
+  const result = document.getElementById("ideaResults");
+
+  if (!material) {
+    showToast("Please enter a material first.");
+    return;
+  }
+
+  const text = material.toLowerCase();
+
+  let ideas = [
+    ["Creative home decor", `Transform ${material} into decorative items for homes.`],
+    ["Useful everyday products", `Explore ways to turn ${material} into useful daily products.`],
+    ["Handmade gifts", `Create handmade gifts using cleaned and prepared ${material}.`]
+  ];
+
+  if (text.includes("plastic") || text.includes("bottle")) {
+    ideas = [
+      ["Bottle planters", "Cut and decorate plastic bottles to make small plant pots."],
+      ["Vertical garden", "Connect several bottles to create a space-saving vertical garden."],
+      ["Decorative lamps", "Use suitable clean bottles to create decorative light covers."]
+    ];
+  } else if (text.includes("paper") || text.includes("cardboard")) {
+    ideas = [
+      ["Storage organizers", "Make desk organizers and storage boxes from cardboard."],
+      ["Paper crafts", "Create handmade flowers, greeting cards and decorations."],
+      ["Gift packaging", "Transform cardboard into creative gift boxes."]
+    ];
+  } else if (text.includes("cloth") || text.includes("fabric") || text.includes("clothes")) {
+    ideas = [
+      ["Reusable bags", "Sew old fabric into reusable shopping bags."],
+      ["Patchwork products", "Combine fabric pieces to create cushion covers."],
+      ["Accessories", "Make hair bands, pouches and small accessories."]
+    ];
+  } else if (text.includes("tyre")) {
+    ideas = [
+      ["Garden planters", "Clean and paint old tyres to create outdoor planters."],
+      ["Outdoor seating", "Reuse tyres to create simple garden seats."],
+      ["Playground designs", "Use suitable tyres in safe outdoor play structures."]
+    ];
+  } else if (text.includes("glass")) {
+    ideas = [
+      ["Decorative jars", "Clean glass jars and decorate them as storage containers."],
+      ["Vases", "Turn suitable glass bottles into flower vases."],
+      ["Candle holders", "Reuse suitable glass containers as decorative holders."]
+    ];
+  } else if (text.includes("metal") || text.includes("can")) {
+    ideas = [
+      ["Pen holders", "Clean and decorate metal cans as desk organizers."],
+      ["Small planters", "Reuse suitable containers as plant pots."],
+      ["Wall art", "Create decorative artwork from safely prepared metal pieces."]
+    ];
+  }
+
+  result.innerHTML = `
+    <h3>Ideas for ${escapeHTML(material)}</h3>
+    ${ideas.map(idea => `
+      <div class="idea-item">
+        <h4>${escapeHTML(idea[0])}</h4>
+        <p>${escapeHTML(idea[1])}</p>
+      </div>
+    `).join("")}
+  `;
+}
+
+// Basic protection when displaying user-entered text
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
+}
+
+// Start website
+function initializeWebsite() {
+  updateNavigation();
+  updateCartCount();
+  renderHomeMaterials();
+  renderMaterials();
+
+  if (currentUser) {
+    updateDashboard();
+  }
+}
+
+initializeWebsite();
